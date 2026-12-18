@@ -1,0 +1,64 @@
+name: Lean Audit
+description: Scan Lean sources or verify compiled theorem dependencies and statements
+inputs:
+  mode:
+    description: scan or verify
+    default: scan
+  paths:
+    description: One file or directory per line
+    required: true
+  spec:
+    description: Reference Lean file for verify
+    default: ''
+  format:
+    description: text, json or sarif
+    default: text
+  fail-on:
+    description: error or warning
+    default: error
+  allowed-axioms:
+    description: Comma-separated allowlist for verify
+    default: propext,Classical.choice,Quot.sound
+outputs:
+  sarif-path:
+    description: Absolute path to the SARIF report when format is sarif
+    value: ${{ steps.audit.outputs.sarif-path }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - id: audit
+      shell: bash
+      env:
+        MODE: ${{ inputs.mode }}
+        FILES: ${{ inputs.paths }}
+        SPEC: ${{ inputs.spec }}
+        FORMAT: ${{ inputs.format }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        AXIOMS: ${{ inputs.allowed-axioms }}
+      run: |
+        export PYTHONPATH="$GITHUB_ACTION_PATH/src"
+        args=("$MODE" --github-annotations --format "$FORMAT" --fail-on "$FAIL_ON")
+        if [[ "$MODE" == verify ]]; then
+          args+=(--allowed-axioms "$AXIOMS")
+        fi
+        if [[ -n "$SPEC" ]]; then args+=(--spec "$SPEC"); fi
+        args+=(--)
+        while IFS= read -r file; do
+          if [[ -n "$file" ]]; then args+=("$file"); fi
+        done <<< "$FILES"
+        if [[ "$FORMAT" == sarif ]]; then
+          report="$(mktemp -d "$RUNNER_TEMP/lean-audit.XXXXXXXX")/audit.sarif"
+          status=0
+          python -P -m lean_audit.cli "${args[@]}" > "$report" || status=$?
+          if [[ -s "$report" ]]; then echo "sarif-path=$report" >> "$GITHUB_OUTPUT"; fi
+          exit "$status"
+        fi
+        python -P -m lean_audit.cli "${args[@]}"
+    - uses: actions/upload-artifact@v4
+      if: always() && steps.audit.outputs.sarif-path != ''
+      with:
+        name: lean-audit-${{ github.job }}-${{ github.run_attempt }}
+        path: ${{ steps.audit.outputs.sarif-path }}

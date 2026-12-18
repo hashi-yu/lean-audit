@@ -1,1 +1,1 @@
-"""Static checks for Lean 4 sources."""
+"""Static scanning and compiled declaration checks for Lean 4."""

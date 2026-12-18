@@ -3,6 +3,8 @@ from enum import StrEnum
 
 
 class RuleId(StrEnum):
+    DISALLOWED_AXIOM = "DISALLOWED_AXIOM"
+    SPEC_DRIFT = "SPEC_DRIFT"
     SORRY = "SORRY"
     ADMIT = "ADMIT"
     CUSTOM_AXIOM = "CUSTOM_AXIOM"
@@ -28,6 +30,12 @@ class RuleSpec:
 
 REFERENCE = "https://lean-lang.org/doc/reference/latest/"
 RULES = {
+    RuleId.DISALLOWED_AXIOM: RuleSpec(
+        Severity.ERROR, "Declaration depends on an unapproved axiom", REFERENCE
+    ),
+    RuleId.SPEC_DRIFT: RuleSpec(
+        Severity.ERROR, "Required theorem is missing or has a changed type", REFERENCE
+    ),
     RuleId.SORRY: RuleSpec(
         Severity.ERROR, "sorry leaves a proof gap", REFERENCE + "Terms/"
     ),
@@ -88,3 +96,19 @@ class AuditReport:
     findings: tuple[Finding, ...]
     passed: bool
     duration_ms: float
+
+
+@dataclass(frozen=True)
+class Declaration:
+    name: str
+    theorem: bool
+    signature: str
+    axioms: list[str]
+    line: int
+    column: int
+    path: str
+
+
+@dataclass(frozen=True)
+class KernelAuditReport(AuditReport):
+    checked_theorems: int
