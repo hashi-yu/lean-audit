@@ -10,10 +10,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
-      - name: Bundle the Lean collector and build distributions
-        run: |
-          cp lean/LeanAuditKernel.lean src/lean_audit/
-          uv build
+      - name: Build distributions
+        run: uv build
       - uses: actions/upload-artifact@v4
         with:
           name: distributions

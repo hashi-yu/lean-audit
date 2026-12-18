@@ -11,6 +11,11 @@ requires-python = ">=3.11"
 license = "MIT"
 dependencies = []
 
+[project.urls]
+Homepage = "https://github.com/hashi-yu/lean-audit"
+Repository = "https://github.com/hashi-yu/lean-audit"
+Issues = "https://github.com/hashi-yu/lean-audit/issues"
+
 [project.scripts]
 lean-audit = "lean_audit.cli:main"
 
